@@ -47,5 +47,6 @@ include("shortest_path.jl")
 include("maximum_clique.jl")
 include("independent_set.jl")
 include("graph_edit_distance.jl")
+include("maximum_common_induced_subgraph.jl")
 
 end
