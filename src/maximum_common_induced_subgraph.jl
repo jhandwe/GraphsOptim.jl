@@ -75,3 +75,35 @@ function generate_baseline_is_clique_pairs(G, H)
     end
     return sets
 end
+
+function maximum_common_induced_subgraph!(
+    model::Model,
+    G::SimpleGraph,
+    H::SimpleGraph
+)
+    vars = create_model_vars!(model, G, H)
+    add_node_map_constraints!(model, vars, G, H)
+    for (C, I) in generate_baseline_clique_is_pairs(G, H)
+        add_clique_is_constraints!(model, G, H, C, I, vars)
+    end
+    for (I, C) in generate_baseline_is_clique_pairs(G, H)
+        add_clique_is_constraints!(model, G, H, I, C, vars)
+    end
+    @objective(model, Max, sum(vars))
+    return nothing
+end
+
+function maximum_common_induced_subgraph(
+    G::SimpleGraph,
+    H::SimpleGraph;
+    optimizer=HiGHS.Optimizer,
+)
+    model = Model(optimizer)
+    set_silent(model)
+    maximum_common_induced_subgraph!(model, G, H)
+    optimize!(model)
+    if termination_status(model) != OPTIMAL
+        error("MCIS was not solved optimally.")
+    end
+    return (; objective_value=objective_value(model), node_matching=value.(model[:x]))
+end
