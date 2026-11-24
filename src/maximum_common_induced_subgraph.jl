@@ -5,6 +5,14 @@ function create_model_vars!(model::Model, G::AbstractGraph, H::AbstractGraph)
     return Variables(model[:x])
 end
 
+function add_node_map_constraints!(
+    model::Model, vars::Variables, G, H
+)
+    @constraint(model, [i in 1:nv(G)], sum(vars[i, :]) <= 1)
+    @constraint(model, [j in 1:nv(H)], sum(vars[:, j]) <= 1)
+    return nothing
+end
+
 function is_clique(G::AbstractGraph, nodes::Vector{Int})
     for i in 1:length(nodes)
         for j in i+1:length(nodes)
