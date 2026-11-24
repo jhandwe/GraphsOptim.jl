@@ -49,7 +49,8 @@ function add_clique_is_constraints!(
     )
     # TODO: do I want to check if the sets are maximal? I do believe that maximality is not required
 
-    @constraint(model, [i in node_set_g, k in node_set_h], sum(vars[i, k]) ≤ 1)
+    @constraint(model, sum(vars[node_set_g, node_set_h]) ≤ 1)
+    return nothing
 end
 
 # TODO: can we simplify these two functions?
