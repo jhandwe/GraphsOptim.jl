@@ -5,7 +5,7 @@ A package for graph optimization algorithms that rely on mathematical programmin
 """
 module GraphsOptim
 
-using Graphs: AbstractGraph, is_directed
+using Graphs: AbstractGraph, AbstractEdge, is_directed
 using Graphs: adjacency_matrix, vertices, edges, nv, ne, src, dst
 using Graphs: inneighbors, outneighbors, has_edge
 using Graphs: complement, maximal_cliques

@@ -53,27 +53,20 @@ function add_clique_is_constraints!(
     return nothing
 end
 
-# TODO: can we simplify these two functions?
-function generate_baseline_clique_is_pairs(G, H)
-    sets = Vector{Pair{Vector{Int}, Vector{Int}}}()
-    # TODO: reserve space?
-    for f in edges(G)
-        for g in edges(complement(H))
-            push!(sets, [src(f), dst(f)] => [src(g), dst(g)])
-        end
-    end
-    return sets
+function add_clique_is_constraints!(
+    model::Model,
+    G::AbstractGraph,
+    H::AbstractGraph,
+    e::AbstractEdge,
+    f::AbstractEdge,
+    vars::Variables
+)
+    @constraint(model, sum(vars[[src(e), dst(e)], [src(f), dst(f)]]) ≤ 1)
+    return nothing
 end
 
-function generate_baseline_is_clique_pairs(G, H)
-    sets = Vector{Pair{Vector{Int}, Vector{Int}}}()
-    # TODO: reserve space?
-    for f in edges(complement(G))
-        for g in edges(H)
-            push!(sets, [src(f), dst(f)] => [src(g), dst(g)])
-        end
-    end
-    return sets
+generate_baseline_clique_is_pairs(G, H) = vec(collect(Iterators.product(edges(G), edges(complement(H)))))
+generate_baseline_is_clique_pairs(G, H) = vec(collect(Iterators.product(edges(complement(G)), edges(H))))
 end
 
 function maximum_common_induced_subgraph!(
