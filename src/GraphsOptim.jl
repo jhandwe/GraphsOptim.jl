@@ -10,6 +10,7 @@ using Graphs: adjacency_matrix, vertices, edges, nv, ne, src, dst
 using Graphs: inneighbors, outneighbors, has_edge
 using Graphs: complement, maximal_cliques
 using Graphs: SimpleGraph
+using Graphs: Edge
 using FillArrays: Zeros, Ones, Fill
 using HiGHS: HiGHS
 using JuMP: Model, AffExpr
