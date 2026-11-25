@@ -90,6 +90,11 @@ function maximum_common_induced_subgraph!(
         add_clique_is_constraints!(model, G, H, I, C, vars)
     end
     @objective(model, Max, sum(vars))
+    if num_variables(model) == 0
+        # in this case, one or both of the graphs have no nodes.
+        # For the solver to work, we add an unbounded dummy variable
+        @variable(model, dummy)
+    end
     return nothing
 end
 

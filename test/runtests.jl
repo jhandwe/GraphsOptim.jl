@@ -65,4 +65,8 @@ using Test
     @testset "Graph Edit Distance" begin
         include("graph_edit_distance.jl")
     end
+
+    @testset "Maximum Common Induced Subgraph" begin
+        include("maximum_common_induced_subgraph.jl")
+    end
 end;
