@@ -1,8 +1,15 @@
+"""Submodules housing implementation details of the MCIS solver"""
+module MCIS_impl
+using JuMP, HiGHS, Graphs
+using ..GraphsOptim: maximum_weight_clique!
+
 Variables = Matrix{VariableRef}
 
+# different available formulations
 abstract type MCISFormulation end
 struct Basic <: MCISFormulation end
 struct GreedyCliqueIs <: MCISFormulation end
+struct CliqueIS <: MCISFormulation end
 
 function create_model_vars!(model::Model, G::AbstractGraph, H::AbstractGraph)
     @variable(model, x[1:nv(G), 1:nv(H)], Bin)
@@ -69,9 +76,6 @@ function add_clique_is_constraints!(
     return nothing
 end
 
-generate_baseline_clique_is_pairs(G, H) = vec(collect(Iterators.product(edges(G), edges(complement(H)))))
-generate_baseline_is_clique_pairs(G, H) = vec(collect(Iterators.product(edges(complement(G)), edges(H))))
-
 function edge_covering_cliques(G; optimizer=HiGHS.Optimizer)
     # TODO: this implementation probably isn't the best. Perhaps a coloring-algorithm? Or
     # maintaining the missing edges within a graph?
@@ -98,39 +102,35 @@ function edge_covering_cliques(G; optimizer=HiGHS.Optimizer)
     return cliques
 end
 
-function add_topology_constraints!(::Type{Basic}, model, G, H, vars)
-    for (C, I) in generate_baseline_clique_is_pairs(G, H)
+# specific topology constraints
+add_topology_constraints!(::Type{Basic}, model, G, H, vars) = add_topology_constraints!(CliqueIS, model, G, H, vars; oracle_cliques=Graphs.edges)
+add_topology_constraints!(::Type{GreedyCliqueIs}, model, G, H, vars) = add_topology_constraints!(CliqueIS, model, G, H, vars; oracle_cliques=edge_covering_cliques)
+
+"""
+General topology constraints for CliqueIS inequalities.
+"""
+function add_topology_constraints!(::Type{CliqueIS}, model, G, H, vars; oracle_cliques)
+    oracle_independent_sets(graph) = oracle_cliques(complement(graph))
+
+    for (C, I) in Iterators.product(oracle_cliques(G), oracle_independent_sets(H))
         add_clique_is_constraints!(model, G, H, C, I, vars)
     end
-    for (I, C) in generate_baseline_is_clique_pairs(G, H)
+    for (I, C) in Iterators.product(oracle_cliques(G), oracle_independent_sets(H))
         add_clique_is_constraints!(model, G, H, I, C, vars)
     end
-end
-
-function add_topology_constraints!(::Type{GreedyCliqueIs}, model, G, H, vars)
-    cliques_covering_G = edge_covering_cliques(G)
-    cliques_covering_H = edge_covering_cliques(H)
-
-    is_covering_G = edge_covering_cliques(complement(G))
-    is_covering_H = edge_covering_cliques(complement(H))
-
-    for (C, I) in Iterators.product(cliques_covering_G, is_covering_H)
-        add_clique_is_constraints!(model, G, H, C, I, vars)
-    end
-    for (I, C) in Iterators.product(is_covering_G, cliques_covering_H)
-        add_clique_is_constraints!(model, G, H, I, C, vars)
-    end
+    return nothing
 end
 
 function maximum_common_induced_subgraph!(
     model::Model,
     G::SimpleGraph,
     H::SimpleGraph;
-    formulation::Type{<:MCISFormulation}=Basic
+    formulation::Type{<:MCISFormulation}=Basic,
+    kwargs...
 )
     vars = create_model_vars!(model, G, H)
     add_node_map_constraints!(model, vars, G, H)
-    add_topology_constraints!(formulation, model, G, H, vars)
+    add_topology_constraints!(formulation, model, G, H, vars; kwargs...)
     @objective(model, Max, sum(vars))
     if num_variables(model) == 0
         # in this case, one or both of the graphs have no nodes.
@@ -144,14 +144,21 @@ function maximum_common_induced_subgraph(
     G::SimpleGraph,
     H::SimpleGraph;
     optimizer=HiGHS.Optimizer,
-    formulation::Type{<:MCISFormulation}=Basic
+    formulation::Type{<:MCISFormulation}=Basic,
+    kwargs...
 )
     model = Model(optimizer)
     set_silent(model)
-    maximum_common_induced_subgraph!(model, G, H; formulation=formulation)
+    maximum_common_induced_subgraph!(model, G, H; formulation=formulation, kwargs...)
     optimize!(model)
     if termination_status(model) != OPTIMAL
         error("MCIS was not solved optimally.")
     end
     return (; objective_value=objective_value(model), node_matching=value.(model[:x]))
 end
+
+end
+
+# exports
+using .MCIS_impl: maximum_common_induced_subgraph, maximum_common_induced_subgraph!
+using .MCIS_impl: MCISFormulation, Basic, CliqueIS, GreedyCliqueIs
