@@ -115,7 +115,7 @@ function add_topology_constraints!(::Type{CliqueIS}, model, G, H, vars; oracle_c
     for (C, I) in Iterators.product(oracle_cliques(G), oracle_independent_sets(H))
         add_clique_is_constraints!(model, G, H, C, I, vars)
     end
-    for (I, C) in Iterators.product(oracle_cliques(G), oracle_independent_sets(H))
+    for (I, C) in Iterators.product(oracle_independent_sets(G), oracle_cliques(H))
         add_clique_is_constraints!(model, G, H, I, C, vars)
     end
     return nothing
